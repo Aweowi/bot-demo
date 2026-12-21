@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бот записи — детский центр «Семья» (демо)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f1ec;--card:#fff;--ink:#1f2a2e;--mute:#7a8487;--acc:#2f7d6d;--acc2:#e7f2ef;--line:#e6e1d9;--me:#2f7d6d;--warn:#c9853a;--ease:cubic-bezier(.16,1,.3,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;justify-content:center}
+.app{width:100%;max-width:440px;min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+.top{padding:14px 16px 10px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px}
+.ava{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#2f7d6d,#7fb8a8);display:grid;place-items:center;color:#fff;font-weight:700}
+.brand b{display:block;font-size:15px}.brand small{color:var(--mute);font-size:12px}
+.tabs{display:flex;gap:6px;margin-top:12px;background:var(--bg);padding:4px;border-radius:12px}
+.tabs button{flex:1;border:0;background:transparent;padding:9px;border-radius:9px;font:600 13px Manrope;color:var(--mute);cursor:pointer;transition:.3s var(--ease)}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.view{flex:1;display:none;flex-direction:column}.view.on{display:flex}
+/* chat */
+.chat{flex:1;padding:16px 12px 8px;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+.msg{max-width:84%;padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.45;animation:in .45s var(--ease) both;white-space:pre-line}
+.bot{background:var(--card);align-self:flex-start;border-bottom-left-radius:5px}
+.me{background:var(--me);color:#fff;align-self:flex-end;border-bottom-right-radius:5px}
+.sys{align-self:center;font-size:12px;color:var(--mute);background:rgba(0,0,0,.04);padding:5px 12px;border-radius:20px;animation:in .45s var(--ease) both}
+.remind{border-left:3px solid var(--warn)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.opts{display:flex;flex-wrap:wrap;gap:6px;padding:4px 12px 10px;animation:in .45s var(--ease) both}
+.opts button{border:1px solid var(--acc);background:var(--card);color:var(--acc);padding:9px 13px;border-radius:20px;font:600 13px Manrope;cursor:pointer}
+.opts button:active{background:var(--acc2)}
+.inp{display:flex;gap:8px;padding:8px 12px 14px;background:var(--bg)}
+.inp input{flex:1;border:1px solid var(--line);border-radius:22px;padding:11px 15px;font:14px Manrope;background:var(--card);outline:none}
+.inp button{border:0;background:var(--acc);color:#fff;border-radius:22px;padding:0 16px;font:600 14px Manrope;cursor:pointer}
+.typing{align-self:flex-start;background:var(--card);padding:12px 14px;border-radius:16px;display:flex;gap:4px}
+.typing i{width:6px;height:6px;border-radius:50%;background:#b8bfc1;animation:b 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{opacity:.3}30%{opacity:1}}
+/* admin */
+.adm{padding:14px 12px 30px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border-radius:16px;padding:14px}
+.card h3{font-size:14px;margin-bottom:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--card);border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:22px;color:var(--acc)}.stat span{font-size:11px;color:var(--mute)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.form select,.form input{border:1px solid var(--line);border-radius:10px;padding:10px;font:13px Manrope;background:#fff;width:100%}
+.form .full{grid-column:1/-1}
+.btn{border:0;background:var(--acc);color:#fff;border-radius:10px;padding:11px;font:600 13px Manrope;cursor:pointer}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:13px;gap:8px}
+.row:first-of-type{border-top:0}
+.row small{color:var(--mute);display:block;font-size:12px}
+.pill{font-size:11px;padding:3px 9px;border-radius:20px;background:var(--acc2);color:var(--acc);white-space:nowrap}
+.pill.full{background:#f6e9dc;color:var(--warn)}
+.x{border:0;background:none;color:#b0b6b8;font-size:18px;cursor:pointer;padding:0 4px}
+.empty{color:var(--mute);font-size:13px}
+.note{font-size:11px;color:var(--mute);text-align:center;padding:6px 16px 14px}
+.reset{border:0;background:none;color:var(--mute);text-decoration:underline;font:12px Manrope;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="brand"><div class="ava">С</div><div><b>Детский центр «Семья»</b><small>бот записи · онлайн</small></div></div>
+    <div class="tabs"><button class="on" data-v="chat">Родитель</button><button data-v="admin">Администратор</button></div>
+  </div>
+
+  <div class="view on" id="v-chat">
+    <div class="chat" id="chat"></div>
+    <div id="opts"></div>
+    <div class="inp" id="inp" style="display:none"><input id="txt" autocomplete="off"><button id="send">→</button></div>
+  </div>
+
+  <div class="view" id="v-admin">
+    <div class="adm">
+      <div class="stats">
+        <div class="stat"><b id="s-book">0</b><span>записей</span></div>
+        <div class="stat"><b id="s-free">0</b><span>свободных мест</span></div>
+        <div class="stat"><b id="s-slots">0</b><span>занятий</span></div>
+      </div>
+      <div class="card">
+        <h3>Добавить время занятия</h3>
+        <div class="form">
+          <select id="f-dir" class="full"></select>
+          <select id="f-day"></select>
+          <input id="f-time" type="time" value="17:00">
+          <input id="f-cap" type="number" min="1" max="20" value="4" placeholder="Мест">
+          <button class="btn" id="f-add">Добавить</button>
+        </div>
+      </div>
+      <div class="card"><h3>Расписание пробных занятий</h3><div id="slots"></div></div>
+      <div class="card"><h3>Записи родителей</h3><div id="books"></div></div>
+      <div style="text-align:center"><button class="reset" id="reset">Сбросить демо</button></div>
+    </div>
+  </div>
+  <div class="note">Демо-версия. Направления и время примерные, в рабочей версии будут ваши.</div>
+</div>
+
+<script>
+const DIRS=['Развивающие занятия (3–5 лет)','Подготовка к школе (5–7 лет)','Английский (4–8 лет)','Творчество и лепка (3–7 лет)'];
+const DAYS=(()=>{const r=[],n=['вс','пн','вт','ср','чт','пт','сб'],m=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];for(let i=1;i<=7;i++){const d=new Date();d.setDate(d.getDate()+i);r.push(`${n[d.getDay()]}, ${d.getDate()} ${m[d.getMonth()]}`)}return r})();
+const KEY='semya-demo-v1';
+function seed(){return{slots:[
+ {id:1,dir:0,day:DAYS[0],time:'10:00',cap:4},{id:2,dir:0,day:DAYS[1],time:'17:00',cap:4},
+ {id:3,dir:1,day:DAYS[0],time:'16:00',cap:6},{id:4,dir:1,day:DAYS[2],time:'18:00',cap:6},
+ {id:5,dir:2,day:DAYS[1],time:'11:00',cap:5},{id:6,dir:3,day:DAYS[3],time:'17:30',cap:5}],
+ books:[{slot:3,child:'Миша',phone:'+7 9•• •••-12-40'},{slot:3,child:'Алиса',phone:'+7 9•• •••-55-03'}],next:7}}
+let S=JSON.parse(localStorage.getItem(KEY)||'null')||seed();
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const taken=id=>S.books.filter(b=>b.slot===id).length;
+const $=id=>document.getElementById(id);
+
+/* tabs */
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+ $('v-chat').classList.toggle('on',b.dataset.v==='chat');$('v-admin').classList.toggle('on',b.dataset.v==='admin');
+ if(b.dataset.v==='admin')renderAdmin();});
+
+/* chat engine */
+const chat=$('chat'),opts=$('opts');
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const scroll=()=>window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
+function add(t,cls){const d=document.createElement('div');d.className=cls;d.textContent=t;chat.appendChild(d);scroll();return d}
+async function bot(t,extra=''){const ty=document.createElement('div');ty.className='typing';ty.innerHTML='<i></i><i></i><i></i>';chat.appendChild(ty);scroll();await wait(650);ty.remove();add(t,'msg bot '+extra)}
+function choose(list){return new Promise(res=>{opts.innerHTML='';const w=document.createElement('div');w.className='opts';list.forEach((o,i)=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>{opts.innerHTML='';add(o,'msg me');res(i)};w.appendChild(b)});opts.appendChild(w);scroll()})}
+function ask(ph){return new Promise(res=>{$('inp').style.display='flex';const t=$('txt');t.value='';t.placeholder=ph;t.focus();
+ const go=()=>{const v=t.value.trim();if(!v)return;$('inp').style.display='none';add(v,'msg me');$('send').onclick=null;t.onkeydown=null;res(v)};
+ $('send').onclick=go;t.onkeydown=e=>{if(e.key==='Enter')go()}})}
+
+async function flow(){
+ chat.innerHTML='';opts.innerHTML='';
+ await bot('Здравствуйте! Это детский центр «Семья» 👋\nЗапишу вашего ребёнка на бесплатное пробное занятие за минуту.');
+ const a=await choose(['Записаться на пробное','Расписание и цены','Задать вопрос']);
+ if(a===1){await bot('Пробное занятие бесплатно. Абонемент от 4 800 ₽ в месяц (8 занятий).\nПримерные цены, в рабочей версии будут ваши.');return again()}
+ if(a===2){await bot('Напишите вопрос, администратор ответит в рабочее время. А пока могу записать на пробное 🙂');return again()}
+ await bot('Какое направление интересует?');
+ const d=await choose(DIRS);
+ const free=S.slots.filter(s=>s.dir===d&&taken(s.id)<s.cap);
+ if(!free.length){await bot('Свободных мест на это направление пока нет. Оставьте номер, мы напишем, как только появится время.');await ask('Телефон');await bot('Записали в лист ожидания ✅');return again()}
+ await bot('Выберите удобное время. Показываю только свободные места:');
+ const si=await choose(free.map(s=>`${s.day}, ${s.time} · мест: ${s.cap-taken(s.id)}`));
+ const slot=free[si];
+ await bot('Как зовут ребёнка?');const child=await ask('Имя ребёнка');
+ await bot('И ваш номер телефона для связи:');const phone=await ask('+7 ...');
+ S.books.push({slot:slot.id,child,phone});save();
+ await bot(`Готово! ✅ ${child} записан(а) на пробное занятие:\n${DIRS[slot.dir]}\n${slot.day}, ${slot.time}\n\nАдминистратор уже видит запись. Накануне я напомню.`);
+ await wait(900);add('Так выглядит напоминание накануне занятия','sys');
+ await bot(`Напоминаем: завтра в ${slot.time} у ${child} пробное занятие в «Семье» 🧸\nВсё в силе?`,'remind');
+ const c=await choose(['Да, придём','Нужно перенести']);
+ if(c===1){await bot('Без проблем, выберите другое время, и я перезапишу.')}else{await bot('Отлично, ждём вас!')}
+ await wait(700);add('А так — напоминание об оплате абонемента','sys');
+ await bot('Добрый день! Абонемент заканчивается через 2 занятия. Продлить на следующий месяц?','remind');
+ await choose(['Продлить','Позже']);
+ await bot('Спасибо! Ссылку на оплату пришлёт администратор.');
+ add('Откройте вкладку «Администратор» — там уже видна новая запись','sys');
+ again();
+}
+async function again(){const r=await choose(['Начать заново']);flow()}
+
+/* admin */
+function renderAdmin(){
+ $('f-dir').innerHTML=DIRS.map((d,i)=>`<option value="${i}">${d}</option>`).join('');
+ $('f-day').innerHTML=DAYS.map(d=>`<option>${d}</option>`).join('');
+ const sorted=[...S.slots].sort((a,b)=>DAYS.indexOf(a.day)-DAYS.indexOf(b.day)||a.time.localeCompare(b.time));
+ $('slots').innerHTML=sorted.length?sorted.map(s=>{const t=taken(s.id),f=t>=s.cap;return`<div class="row"><div>${s.day}, ${s.time}<small>${DIRS[s.dir]}</small></div><span class="pill ${f?'full':''}">${f?'мест нет':t+' из '+s.cap}</span><button class="x" data-del="${s.id}">×</button></div>`}).join(''):'<p class="empty">Пока нет занятий</p>';
+ $('books').innerHTML=S.books.length?[...S.books].reverse().map(b=>{const s=S.slots.find(x=>x.id===b.slot);return`<div class="row"><div>${esc(b.child)} · ${esc(b.phone)}<small>${s?DIRS[s.dir]+' · '+s.day+', '+s.time:'занятие удалено'}</small></div><span class="pill">напомнить</span></div>`}).join(''):'<p class="empty">Записей пока нет</p>';
+ let cap=0,tk=0;S.slots.forEach(s=>{cap+=s.cap;tk+=Math.min(taken(s.id),s.cap)});
+ $('s-book').textContent=S.books.length;$('s-free').textContent=cap-tk;$('s-slots').textContent=S.slots.length;
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=+b.dataset.del;S.slots=S.slots.filter(s=>s.id!==id);S.books=S.books.filter(x=>x.slot!==id);save();renderAdmin()});
+}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('f-add').onclick=()=>{S.slots.push({id:S.next++,dir:+$('f-dir').value,day:$('f-day').value,time:$('f-time').value||'17:00',cap:Math.max(1,+$('f-cap').value||1)});save();renderAdmin();$('f-add').textContent='Добавлено ✓';setTimeout(()=>$('f-add').textContent='Добавить',1200)};
+$('reset').onclick=()=>{S=seed();save();renderAdmin();flow()};
+flow();
+</script>
+</body>
+</html>
