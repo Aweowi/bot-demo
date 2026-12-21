@@ -99,13 +99,17 @@ body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--i
 
 <script>
 const DIRS=['Развивающие занятия (3–5 лет)','Подготовка к школе (5–7 лет)','Английский (4–8 лет)','Творчество и лепка (3–7 лет)'];
+const SPECS=['Логопед — Анна Сергеевна','Дефектолог — Марина Олеговна','Нейропсихолог — Ольга Викторовна'];
+const lbl=s=>s.spec!=null?SPECS[s.spec]+' (индивидуально)':DIRS[s.dir];
 const DAYS=(()=>{const r=[],n=['вс','пн','вт','ср','чт','пт','сб'],m=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];for(let i=1;i<=7;i++){const d=new Date();d.setDate(d.getDate()+i);r.push(`${n[d.getDay()]}, ${d.getDate()} ${m[d.getMonth()]}`)}return r})();
-const KEY='semya-demo-v1';
+const KEY='semya-demo-v2';
 function seed(){return{slots:[
  {id:1,dir:0,day:DAYS[0],time:'10:00',cap:4},{id:2,dir:0,day:DAYS[1],time:'17:00',cap:4},
  {id:3,dir:1,day:DAYS[0],time:'16:00',cap:6},{id:4,dir:1,day:DAYS[2],time:'18:00',cap:6},
- {id:5,dir:2,day:DAYS[1],time:'11:00',cap:5},{id:6,dir:3,day:DAYS[3],time:'17:30',cap:5}],
- books:[{slot:3,child:'Миша',phone:'+7 9•• •••-12-40'},{slot:3,child:'Алиса',phone:'+7 9•• •••-55-03'}],next:7}}
+ {id:5,dir:2,day:DAYS[1],time:'11:00',cap:5},{id:6,dir:3,day:DAYS[3],time:'17:30',cap:5},
+ {id:7,spec:0,day:DAYS[0],time:'15:00',cap:1},{id:8,spec:0,day:DAYS[0],time:'16:00',cap:1},{id:9,spec:0,day:DAYS[2],time:'10:00',cap:1},
+ {id:10,spec:1,day:DAYS[1],time:'14:00',cap:1},{id:11,spec:1,day:DAYS[3],time:'15:30',cap:1},{id:12,spec:2,day:DAYS[2],time:'12:00',cap:1},{id:13,spec:2,day:DAYS[4],time:'11:00',cap:1}],
+ books:[{slot:3,child:'Миша',phone:'+7 9•• •••-12-40'},{slot:3,child:'Алиса',phone:'+7 9•• •••-55-03'},{slot:8,child:'Тимур',phone:'+7 9•• •••-81-17'}],next:14}}
 let S=JSON.parse(localStorage.getItem(KEY)||'null')||seed();
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const taken=id=>S.books.filter(b=>b.slot===id).length;
@@ -134,17 +138,19 @@ async function flow(){
  const a=await choose(['Записаться на пробное','Расписание и цены','Задать вопрос']);
  if(a===1){await bot('Пробное занятие бесплатно. Абонемент от 4 800 ₽ в месяц (8 занятий).\nПримерные цены, в рабочей версии будут ваши.');return again()}
  if(a===2){await bot('Напишите вопрос, администратор ответит в рабочее время. А пока могу записать на пробное 🙂');return again()}
- await bot('Какое направление интересует?');
- const d=await choose(DIRS);
- const free=S.slots.filter(s=>s.dir===d&&taken(s.id)<s.cap);
+ await bot('Какой формат вам нужен?');
+ const fmt=await choose(['Групповое занятие','Индивидуально со специалистом']);
+ let free;
+ if(fmt===0){await bot('Какое направление интересует?');const d=await choose(DIRS);free=S.slots.filter(s=>s.spec==null&&s.dir===d&&taken(s.id)<s.cap)}
+ else{await bot('К какому специалисту записать?');const sp=await choose(SPECS);free=S.slots.filter(s=>s.spec===sp&&taken(s.id)<s.cap)}
  if(!free.length){await bot('Свободных мест на это направление пока нет. Оставьте номер, мы напишем, как только появится время.');await ask('Телефон');await bot('Записали в лист ожидания ✅');return again()}
- await bot('Выберите удобное время. Показываю только свободные места:');
- const si=await choose(free.map(s=>`${s.day}, ${s.time} · мест: ${s.cap-taken(s.id)}`));
+ await bot(fmt===0?'Выберите удобное время. Показываю только свободные места:':'Свободные окна специалиста:');
+ const si=await choose(free.map(s=>fmt===0?`${s.day}, ${s.time} · мест: ${s.cap-taken(s.id)}`:`${s.day}, ${s.time}`));
  const slot=free[si];
  await bot('Как зовут ребёнка?');const child=await ask('Имя ребёнка');
  await bot('И ваш номер телефона для связи:');const phone=await ask('+7 ...');
  S.books.push({slot:slot.id,child,phone});save();
- await bot(`Готово! ✅ ${child} записан(а) на пробное занятие:\n${DIRS[slot.dir]}\n${slot.day}, ${slot.time}\n\nАдминистратор уже видит запись. Накануне я напомню.`);
+ await bot(`Готово! ✅ ${child} записан(а) на пробное занятие:\n${lbl(slot)}\n${slot.day}, ${slot.time}\n\nАдминистратор уже видит запись. Накануне я напомню.`);
  await wait(900);add('Так выглядит напоминание накануне занятия','sys');
  await bot(`Напоминаем: завтра в ${slot.time} у ${child} пробное занятие в «Семье» 🧸\nВсё в силе?`,'remind');
  const c=await choose(['Да, придём','Нужно перенести']);
@@ -160,17 +166,17 @@ async function again(){const r=await choose(['Начать заново']);flow(
 
 /* admin */
 function renderAdmin(){
- $('f-dir').innerHTML=DIRS.map((d,i)=>`<option value="${i}">${d}</option>`).join('');
+ $('f-dir').innerHTML='<optgroup label="Группы">'+DIRS.map((d,i)=>`<option value="g${i}">${d}</option>`).join('')+'</optgroup><optgroup label="Индивидуально">'+SPECS.map((d,i)=>`<option value="s${i}">${d}</option>`).join('')+'</optgroup>';
  $('f-day').innerHTML=DAYS.map(d=>`<option>${d}</option>`).join('');
  const sorted=[...S.slots].sort((a,b)=>DAYS.indexOf(a.day)-DAYS.indexOf(b.day)||a.time.localeCompare(b.time));
- $('slots').innerHTML=sorted.length?sorted.map(s=>{const t=taken(s.id),f=t>=s.cap;return`<div class="row"><div>${s.day}, ${s.time}<small>${DIRS[s.dir]}</small></div><span class="pill ${f?'full':''}">${f?'мест нет':t+' из '+s.cap}</span><button class="x" data-del="${s.id}">×</button></div>`}).join(''):'<p class="empty">Пока нет занятий</p>';
- $('books').innerHTML=S.books.length?[...S.books].reverse().map(b=>{const s=S.slots.find(x=>x.id===b.slot);return`<div class="row"><div>${esc(b.child)} · ${esc(b.phone)}<small>${s?DIRS[s.dir]+' · '+s.day+', '+s.time:'занятие удалено'}</small></div><span class="pill">напомнить</span></div>`}).join(''):'<p class="empty">Записей пока нет</p>';
+ $('slots').innerHTML=sorted.length?sorted.map(s=>{const t=taken(s.id),f=t>=s.cap;return`<div class="row"><div>${s.day}, ${s.time}<small>${lbl(s)}</small></div><span class="pill ${f?'full':''}">${s.spec!=null?(f?'занято':'свободно'):(f?'мест нет':t+' из '+s.cap)}</span><button class="x" data-del="${s.id}">×</button></div>`}).join(''):'<p class="empty">Пока нет занятий</p>';
+ $('books').innerHTML=S.books.length?[...S.books].reverse().map(b=>{const s=S.slots.find(x=>x.id===b.slot);return`<div class="row"><div>${esc(b.child)} · ${esc(b.phone)}<small>${s?lbl(s)+' · '+s.day+', '+s.time:'занятие удалено'}</small></div><span class="pill">напомнить</span></div>`}).join(''):'<p class="empty">Записей пока нет</p>';
  let cap=0,tk=0;S.slots.forEach(s=>{cap+=s.cap;tk+=Math.min(taken(s.id),s.cap)});
  $('s-book').textContent=S.books.length;$('s-free').textContent=cap-tk;$('s-slots').textContent=S.slots.length;
  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=+b.dataset.del;S.slots=S.slots.filter(s=>s.id!==id);S.books=S.books.filter(x=>x.slot!==id);save();renderAdmin()});
 }
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-$('f-add').onclick=()=>{S.slots.push({id:S.next++,dir:+$('f-dir').value,day:$('f-day').value,time:$('f-time').value||'17:00',cap:Math.max(1,+$('f-cap').value||1)});save();renderAdmin();$('f-add').textContent='Добавлено ✓';setTimeout(()=>$('f-add').textContent='Добавить',1200)};
+$('f-add').onclick=()=>{const v=$('f-dir').value,ind=v[0]==='s';S.slots.push(ind?{id:S.next++,spec:+v.slice(1),day:$('f-day').value,time:$('f-time').value||'17:00',cap:1}:{id:S.next++,dir:+v.slice(1),day:$('f-day').value,time:$('f-time').value||'17:00',cap:Math.max(1,+$('f-cap').value||1)});save();renderAdmin();$('f-add').textContent='Добавлено ✓';setTimeout(()=>$('f-add').textContent='Добавить',1200)};
 $('reset').onclick=()=>{S=seed();save();renderAdmin();flow()};
 flow();
 </script>
